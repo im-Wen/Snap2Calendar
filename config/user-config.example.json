@@ -1,0 +1,18 @@
+{
+  "timezone": "America/Toronto",
+  "calendar_provider": "Apple Calendar",
+  "calendar_selection_mode": "single",
+  "default_calendar": null,
+  "test_calendar": "tester",
+  "available_calendars": [
+    "Go together",
+    "Family",
+    "Tester",
+    "Wen",
+    "Kid",
+  ],
+  "excluded_calendars": [
+    "Untitled Calendar"
+  ],
+  "require_confirmation": true
+}
