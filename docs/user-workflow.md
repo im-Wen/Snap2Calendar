@@ -23,6 +23,30 @@ The workflow is designed to minimize manual input while giving users full contro
 9. Generate structured calendar event data.
 10. Reuse the extracted information or start a new operation.
 
+```mermaid
+flowchart TD
+    A[Upload Image] --> B[AI Event Extraction]
+    B --> C[Validate Information]
+    C --> D{Multiple Events?}
+
+    D -->|Yes| E[Group Events]
+    E --> F[Select Activities and Sessions]
+
+    D -->|No| G[Preview and Edit]
+    F --> G
+
+    G --> H[Select Target Calendar]
+    H --> I{User Confirmation}
+
+    I -->|Confirm| J[Generate Calendar Data]
+    I -->|Edit| G
+    I -->|Cancel| K[End Workflow]
+
+    J --> L{Reuse Schedule?}
+    L -->|Yes| F
+    L -->|No| K
+```
+
 ## 3. Detailed Workflow
 
 ### Step 1: Image Input
@@ -296,3 +320,6 @@ A user uploads an event notice without a clear start time.
 | Version | Date | Description |
 |---|---|---|
 | 0.1 | 2026-12-01 | Initial user workflow specification. |
+
+
+
