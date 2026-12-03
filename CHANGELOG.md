@@ -2,6 +2,17 @@
 
 This file tracks skill development versions, not separate public releases.
 
+## V0.4 — Simplified UX (Beta Candidate)
+
+- Simplify the workflow to Snap. Select. Generate.
+- Standardize the welcome screen and interactive selection interface.
+- Automatically select single events and support group and individual date selection.
+- Add optional event review and direct ICS generation.
+- Display tappable ICS files for calendar import and sharing.
+- Package the skill with reusable UI assets, without personal calendar configuration.
+- Pending: standalone skill testing and iPhone file-sharing validation.
+
+
 ## V0.3 — ICS Output (In Development)
 
 - Replace user-facing JSON with ICS files.
