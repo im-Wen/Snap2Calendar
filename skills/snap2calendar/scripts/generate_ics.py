@@ -1,4 +1,4 @@
-"""Snap2Calendar V0.3 draft. CLI: python generate_ics.py confirmed.json output_dir
+"""Snap2Calendar V0.3 draft. CLI: python generate_ics.py output_dir < stdin (JSON data); or call generate(events, output_dir) directly
 Input: {"events": [{"title": ..., "start_date": "YYYY-MM-DD", "end_date": ...,
 "start_time": "HH:MM", "end_time": ..., "timezone": "America/Toronto",
 "all_day": false, "location": ..., "notes": ...}]}.
@@ -6,6 +6,7 @@ All-day end_date is inclusive. Input must contain only confirmed occurrences.
 """
 import argparse
 import json
+import sys
 import uuid
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -117,6 +118,9 @@ def generate(events, output):
             raise ValueError('Duplicate occurrences in input')
         # Conservative weekly grouping; irregular dates become individual files.
         weekly = len(starts) >= 2 and all((s-starts[0]).days % 7 == 0 for s in starts)
+        # Avoid recurrence duration changes across offset transitions.
+        if tz and any(s.utcoffset() != (s+duration).utcoffset() for s in starts):
+            weekly = False
         batches = [starts] if weekly else [[s] for s in starts]
         for batch in batches:
             first, last = batch[0], batch[-1]
@@ -153,11 +157,10 @@ def generate(events, output):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('input', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
     try:
-        for path in generate(json.loads(args.input.read_text(encoding='utf-8'))['events'], args.output):
+        for path in generate(json.load(sys.stdin)['events'], args.output):
             print(path)
     except (ValueError, KeyError, TypeError, OSError) as exc:
         parser.exit(1, f'Error: {exc}\n')
