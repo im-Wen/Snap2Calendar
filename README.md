@@ -5,9 +5,18 @@
 
 Snap2Calendar is an AI skill designed to turn photos, screenshots, emails, and activity schedules into calendar-ready ICS files, reducing manual calendar entry.
 
-# Motivation
+![Version](https://img.shields.io/badge/Version-v0.4-blue)
+![Status](https://img.shields.io/badge/Status-Beta-orange)
+[![Download Skill](https://img.shields.io/badge/Download-Skill_ZIP-brightgreen)](https://github.com/im-Wen/Snap2Calendar/releases/download/v0.4/snap2calendar-v0.4.zip)
 
-I often receive my kids' event information through school notices, appointment messages, activity schedules, and posters. Manually entering these events into a calendar can be time-consuming, especially when a schedule contains multiple activities and dates.
+## Download
+
+**Current version: V0.4 — Simplified UX**
+
+[📦 Download Snap2Calendar V0.4](https://github.com/im-Wen/Snap2Calendar/releases/download/v0.4/snap2calendar-v0.4.zip)
+
+[Release Notes](https://github.com/im-Wen/Snap2Calendar/releases/tag/v0.4)
+
 
 ## How It Works
 
@@ -24,6 +33,10 @@ I often receive my kids' event information through school notices, appointment m
 - Optionally review selected events before generating ICS files.
 - Edit event details when needed, exclude cancelled sessions, and flag past dates.
 - Generate downloadable ICS files for regular and recurring events without extra confirmations or calendar configuration.
+
+# Motivation
+
+I often receive my kids' event information through school notices, appointment messages, activity schedules, and posters. Manually entering these events into a calendar can be time-consuming, especially when a schedule contains multiple activities and dates.
 
 
 ## Project Status
