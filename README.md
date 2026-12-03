@@ -1,42 +1,32 @@
 # Snap2Calendar
-Snap2Calendar is an AI-powered calendar assistant designed to convert photos, screenshots, and schedule documents into structured calendar events.
 
+**Snap. Select. Confirm.**
 
+Snap2Calendar is an AI skill designed to turn photos, screenshots, emails, and activity schedules into calendar-ready ICS files, reducing manual calendar entry.
 
 # Motivation
+I often receive my kids event information through school notices, appointment messages, activity schedules, and posters. Manually entering these events into a calendar can be time-consuming, especially when a schedule contains multiple activities and dates.
 
-I often receive my kids event information through school notices, appointment messages, activity schedules, and posters. 
-Manually entering these events into a calendar can be time-consuming, especially when a schedule contains multiple activities and dates.
+## Features
 
-Snap2Calendar aims to simplify this process through AI-powered recognition, event extraction, and flexible event selection.
+- Extract and review event details.
+- Select activities and individual session dates.
+- Edit events and exclude cancelled sessions.
+- Generate ICS files for regular and recurring events.
 
-# Planned Features
-- Recognize event information from photos and screenshots.
-- Extract single or multiple calendar events.
-- Group events by activity, weekday, and time.
-- Support multiple activity and schedule selections.
-- Select or deselect individual event dates.
-- Detect cancellations and schedule exceptions.
-- Validate missing or conflicting information.
-- Preview and edit events before saving.
-- Select a target calendar.
-- Reuse extracted schedules for different calendars.
-- Support Apple Calendar and Google Calendar integration.
+## How It Works
 
-# Development Roadmap
+1. Upload an image or paste event information.
+2. Select and review the events.
+3. Confirm and generate an ICS file.
+4. Share or open the file in your calendar app.
 
-- [x] Initial requirements analysis
-- [x] Initial user workflow design
-- [x] Interactive proof of concept
-- [ ] AI Skill development
-- [ ] Structured event data design
-- [ ] Functional testing
-- [ ] Apple Shortcuts integration
-- [ ] Google Calendar integration
-- [ ] Standalone application exploration
+No Apple Shortcuts required.
 
-Current Status
+## Project Status
 
-Early prototype — requirements analysis, AI Skill design, and initial testing.
+**Skill V0.3 — Beta candidate (in development)**
 
-Calendar integration has not yet been implemented.**
+Weekly recurrence and cancellation handling have passed import tests on iPhone 11 using Calendars 5. Importing unrelated events together remains a known limitation. Other devices and standalone skill installation have not yet been verified.
+
+See [CHANGELOG.md](CHANGELOG.md) for version history.
