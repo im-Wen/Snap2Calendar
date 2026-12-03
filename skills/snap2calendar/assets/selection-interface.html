@@ -1,0 +1,95 @@
+<div id="s2c-v04" class="space-y-3">
+<style>
+#s2c-v04{--border:var(--viz-border,#9996);--accent:var(--viz-accent,#367bdf);--tint:var(--viz-accent-bg,#367bdf18);--muted:var(--viz-muted,#777);font:inherit;max-width:100%}
+#s2c-v04 .program{border-bottom:1px solid var(--border);padding:8px 0}
+#s2c-v04 .head,#s2c-v04 .weekday{display:flex;gap:10px;align-items:center;min-height:44px}
+#s2c-v04 .toggle{flex:1;min-width:0;min-height:44px;display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:17px;font-weight:600;background:none;border:0;color:inherit}
+#s2c-v04 input{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0}
+#s2c-v04 .row{padding:4px 0 12px 12px}
+#s2c-v04 .dates{display:flex;flex-wrap:wrap;gap:7px;padding-left:28px}
+#s2c-v04 .date,#s2c-v04 .chip{min-width:48px;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:none;color:inherit;font:inherit}
+#s2c-v04 .date[aria-pressed=true],#s2c-v04 .chip{background:var(--tint);border:2px solid var(--accent);font-weight:600}
+#s2c-v04 .past{border-style:dashed}
+#s2c-v04 .sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#s2c-v04 .action{display:block;width:100%;min-height:48px;border:1px solid var(--border);border-radius:11px;font:inherit;font-weight:600;color:inherit;background:none;margin:10px 0}
+#s2c-v04 .primary{background:var(--tint);border:2px solid var(--accent)}
+#s2c-v04 button:disabled{opacity:.4}
+#s2c-v04 .summary{border:1px solid var(--border);border-radius:12px;padding:14px}
+#s2c-v04 .file{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:8px;text-decoration:none;color:inherit;overflow-wrap:anywhere}
+#s2c-v04 [hidden]{display:none!important}
+#s2c-v04 button:focus-visible,#s2c-v04 input:focus-visible,#s2c-v04 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+</style>
+<h2 id="s2c-title" class="text-xl font-semibold">Snap2Calendar</h2>
+<div id="s2c-source-warnings" class="sub"></div>
+<div id="s2c-list"></div>
+<div id="s2c-actions" hidden>
+<button id="s2c-show" type="button" class="action primary" disabled>Show Selected Events</button>
+<section id="s2c-review" class="summary" hidden><h3 class="font-semibold">Your selected events</h3><div id="s2c-summary"></div></section>
+<div id="s2c-warning" class="sub" aria-live="polite"></div>
+<button id="s2c-generate" type="button" class="action" disabled>Generate ICS</button>
+<div id="s2c-files" aria-live="polite"></div>
+</div>
+<script type="application/json" id="s2c-data">{"title":"Snap2Calendar","events":[]}</script>
+<script>
+(()=>{
+const r=document.getElementById('s2c-v04');if(!r||r.dataset.ready)return;r.dataset.ready='1';
+const q=s=>r.querySelector(s),make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
+let batch;try{batch=JSON.parse(q('#s2c-data').textContent);if(!Array.isArray(batch.events))throw Error('Invalid events')}catch{q('#s2c-list').textContent='Unable to load schedule. Please provide it again.';return}
+q('#s2c-title').textContent=batch.title||'Schedule';
+if(!batch.events.length){q('#s2c-list').textContent='Take or upload a picture of your schedule.';return}
+const ids=new Set(),groups=new Map(),events=[],urls=[];let review=false;
+const dayMs=86400000,weekMs=7*dayMs,clock=/^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+function dateMs(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return NaN;const x=Date.parse(s+'T00:00:00Z');return Number.isFinite(x)&&new Date(x).toISOString().slice(0,10)===s?x:NaN}
+function parseStamp(s){if(!/^\d{8}T\d{6}Z$/.test(s||''))return NaN;return Date.parse(s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8)+'T'+s.slice(9,11)+':'+s.slice(11,13)+':'+s.slice(13,15)+'Z')}
+const utcStamp=x=>new Date(x).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+const stamp=(x,all)=>all?utcStamp(x).slice(0,8):utcStamp(x);
+const weekday=s=>new Intl.DateTimeFormat('en',{weekday:'long',timeZone:'UTC'}).format(new Date(dateMs(s)));
+const dayLabel=s=>new Intl.DateTimeFormat('en',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(dateMs(s)));
+function fmt(t){const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h>=12?' PM':' AM')}
+function parts(z,d,includeTime){return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:z,...(includeTime?{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}:{})}).formatToParts(d).reduce((a,v)=>(a[v.type]=v.value,a),{})}
+function matches(e,ms,day,time){try{const p=parts(e.timezone,new Date(ms),true);return p.year+'-'+p.month+'-'+p.day===day&&p.hour+':'+p.minute===time}catch{return false}}
+function past(e){const now=new Date();if(!e.all_day&&Number.isFinite(e.endMs))return e.endMs<=now.getTime();try{const p=parts(e.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone,now,false);return e.end_date<p.year+'-'+p.month+'-'+p.day}catch{return false}}
+for(const raw of batch.events){
+ if(!raw||typeof raw.id!=='string'||!raw.id||ids.has(raw.id)||typeof raw.title!=='string'||!raw.title.trim()){q('#s2c-list').textContent='Invalid or duplicate records. Ask the assistant to correct the schedule.';return}
+ ids.add(raw.id);if(raw.status&&raw.status!=='scheduled')continue;
+ const e={...raw,selected:false};e.startMs=e.all_day?dateMs(e.start_date):parseStamp(e.start_utc);e.endMs=e.all_day?dateMs(e.end_exclusive):parseStamp(e.end_utc);
+ const datesOK=Number.isFinite(dateMs(e.start_date))&&Number.isFinite(dateMs(e.end_date));
+ e.blocked=Boolean(e.blocked)||typeof e.all_day!=='boolean'||!datesOK||!Number.isFinite(e.startMs)||!Number.isFinite(e.endMs)||e.endMs<=e.startMs||(e.all_day?e.endMs!==dateMs(e.end_date)+dayMs:!e.timezone||!clock.test(e.start_time||'')||!clock.test(e.end_time||'')||!matches(e,e.startMs,e.start_date,e.start_time)||!matches(e,e.endMs,e.end_date,e.end_time));
+ e.past=past(e);e.selected=!e.blocked&&raw.selected===true;e.weekday=datesOK?weekday(e.start_date):'Date unresolved';e.label=datesOK?dayLabel(e.start_date):'Date unresolved';
+ e.time=e.all_day?'All day':clock.test(e.start_time||'')&&clock.test(e.end_time||'')?fmt(e.start_time)+' – '+fmt(e.end_time)+(e.end_date!==e.start_date?' (ends '+(datesOK?dayLabel(e.end_date):'later')+')':''):'Time unresolved';
+ const name=e.program||e.title;if(!groups.has(name))groups.set(name,{name,events:[],rows:new Map()});const g=groups.get(name);g.events.push(e);
+ const key=JSON.stringify([e.weekday,e.title,e.time,e.timezone||'',e.location||'']);if(!g.rows.has(key))g.rows.set(key,{events:[],weekday:e.weekday,time:e.time,location:e.location,timezone:e.timezone,title:e.title});g.rows.get(key).events.push(e);events.push(e);
+}
+if(!events.length){q('#s2c-list').textContent='No scheduled events found.';return}
+if(events.length===1&&!events[0].blocked)events[0].selected=true;
+const ws=Array.isArray(batch.warnings)?batch.warnings.filter(x=>typeof x==='string'):[];if(events.some(e=>e.past))ws.push('⚠ Dates marked * have passed.');q('#s2c-source-warnings').textContent=ws.join(' ');
+const eligible=es=>es.filter(e=>!e.blocked),picked=()=>events.filter(e=>e.selected&&!e.blocked);
+function sync(c,es){if(!c)return;const a=eligible(es),n=a.filter(e=>e.selected).length;c.checked=a.length>0&&n===a.length;c.indeterminate=n>0&&n<a.length;c.disabled=!a.length}
+function clear(){q('#s2c-files').replaceChildren();while(urls.length)URL.revokeObjectURL(urls.pop())}
+function set(es,value){eligible(es).forEach(e=>e.selected=value);clear();update()}
+function checkbox(es,label){const c=make('input');c.type='checkbox';c.setAttribute('aria-label',label);c.addEventListener('change',()=>set(es,c.checked));return c}
+function warnings(e){return [...(e.blocked?['Needs correction before export']:[]),...(Array.isArray(e.warnings)?e.warnings:[])].join(' · ')}
+function rowHeading(row){return row.weekday+' · '+row.time+(row.timezone&&!row.events[0].all_day?' · '+row.timezone:'')+(row.location?' · '+row.location:'')}
+for(const g of groups.values()){
+ const section=make('section','program'),head=make('div','head'),body=make('div'),toggle=make('button','toggle',g.name),arrow=make('span','sub','⌄');toggle.type='button';toggle.setAttribute('aria-expanded','true');toggle.append(arrow);
+ if(events.length>1){g.check=checkbox(g.events,'Select all '+g.name);head.append(g.check);toggle.addEventListener('click',()=>{body.hidden=!body.hidden;arrow.textContent=body.hidden?'›':'⌄';toggle.setAttribute('aria-expanded',String(!body.hidden))});head.append(toggle)}else{head.append(make('strong','',g.name))}
+ section.append(head,body);
+ for(const row of g.rows.values()){
+  row.events.sort((a,b)=>String(a.start_date).localeCompare(String(b.start_date)));const rowEl=make('div','row'),label=make('label','weekday'),heading=make('span');if(events.length>1){row.check=checkbox(row.events,'Select '+g.name+' '+row.weekday+' '+row.time);label.append(row.check)}
+  if(row.title!==g.name)heading.append(make('strong','',row.title),make('br'));heading.append(make('strong','',row.weekday),make('br'),make('span','sub',row.time+(row.timezone&&!row.events[0].all_day?' · '+row.timezone:'')));if(row.location)heading.append(make('br'),make('span','sub',row.location));label.append(heading);rowEl.append(label);const dates=make('div','dates');
+  for(const e of row.events){const b=make('button','date'+(e.past?' past':''),e.label+(e.past?'*':''));b.type='button';b.disabled=e.blocked;b.setAttribute('aria-label',e.title+' '+e.label+(e.past?' · Past date':'')+(warnings(e)?' · '+warnings(e):''));b.addEventListener('click',()=>set([e],!e.selected));e.button=b;dates.append(b);if(warnings(e))dates.append(make('div','sub',e.label+': '+warnings(e)))}rowEl.append(dates);body.append(rowEl);
+ }q('#s2c-list').append(section);
+}
+function summary(){const box=q('#s2c-summary');box.replaceChildren();for(const g of groups.values()){if(!g.events.some(e=>e.selected))continue;const s=make('section','program');s.append(make('strong','',g.name));for(const row of g.rows.values()){const es=row.events.filter(e=>e.selected);if(!es.length)continue;s.append(make('div','sub',rowHeading(row)));if(row.title!==g.name)s.append(make('div','',row.title));const ds=make('div','dates');es.forEach(e=>ds.append(make('span','chip',e.label+(e.past?'*':''))));s.append(ds)}box.append(s)}if(!picked().length)box.textContent='No events selected.'}
+function update(){for(const g of groups.values()){sync(g.check,g.events);for(const row of g.rows.values())sync(row.check,row.events);g.events.forEach(e=>e.button.setAttribute('aria-pressed',String(e.selected)))}const any=picked().length>0,show=q('#s2c-show'),gen=q('#s2c-generate');show.hidden=events.length===1;show.disabled=!any&&!review;gen.disabled=!any;show.textContent=review?'Hide Selected Events':'Show Selected Events';show.classList.toggle('primary',!review&&events.length>1);gen.classList.toggle('primary',review||events.length===1);q('#s2c-review').hidden=!review;q('#s2c-warning').textContent=picked().some(e=>e.past)?'⚠ Your selection includes past dates.':'';if(review)summary()}
+q('#s2c-show').addEventListener('click',()=>{review=!review;update()});
+function escape(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,')}
+function fold(s){const enc=new TextEncoder(),p=[''];for(const c of s){let i=p.length-1;if(enc.encode(p[i]+c).length>75){p.push(' ');i++}p[i]+=c}return p.join('\r\n')}
+function series(es){const m=new Map();for(const e of es){const key=JSON.stringify([e.title,e.location||'',e.notes||'',e.all_day,e.timezone||'',e.start_time||'',e.end_time||'',e.endMs-e.startMs,new Date(e.startMs).getUTCDay(),e.all_day?'':utcStamp(e.startMs).slice(9,15)]);if(!m.has(key))m.set(key,[]);m.get(key).push(e)}return [...m.values()].flatMap(a=>{a.sort((x,y)=>x.startMs-y.startMs);if(a.length===1)return[a];const first=a[0].startMs,span=(a[a.length-1].startMs-first)/weekMs;if(new Set(a.map(e=>e.startMs)).size!==a.length)throw Error('Duplicate occurrence');return Number.isInteger(span)&&span<=520&&a.every(e=>(e.startMs-first)%weekMs===0)?[a]:a.map(e=>[e])})}
+function ics(a){const e=a[0],param=e.all_day?';VALUE=DATE':'',uid=(globalThis.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'@snap2calendar';const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Snap2Calendar//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utcStamp(Date.now()),'SUMMARY:'+escape(e.title),'DTSTART'+param+':'+stamp(e.startMs,e.all_day),'DTEND'+param+':'+stamp(e.endMs,e.all_day)];if(e.location)lines.push('LOCATION:'+escape(e.location));if(e.notes)lines.push('DESCRIPTION:'+escape(e.notes));if(a.length>1){const chosen=new Set(a.map(x=>x.startMs)),count=(a[a.length-1].startMs-e.startMs)/weekMs+1,excluded=[],expanded=[];for(let i=0;i<count;i++){const x=e.startMs+i*weekMs;if(chosen.has(x))expanded.push(x);else excluded.push(stamp(x,e.all_day))}if(expanded.length!==a.length||expanded.some((x,i)=>x!==a[i].startMs))throw Error('Recurrence mismatch');lines.push('RRULE:FREQ=WEEKLY;COUNT='+count);if(excluded.length)lines.push('EXDATE'+param+':'+excluded.join(','))}return lines.concat('END:VEVENT','END:VCALENDAR').map(fold).join('\r\n')+'\r\n'}
+function filename(a,i){return(a[0].title.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,55)||'event')+'-'+a[0].start_date+'-'+String(i+1).padStart(2,'0')+'.ics'}
+q('#s2c-generate').addEventListener('click',()=>{const es=picked();if(!es.length)return;clear();const box=q('#s2c-files');try{const batches=series(es);if(batches.reduce((n,a)=>n+a.length,0)!==es.length)throw Error('Selection mismatch');const links=batches.map((a,i)=>{const blob=new Blob([ics(a)],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob);urls.push(url);const link=make('a','file');link.href=url;link.download=filename(a,i);link.append(make('span','','📄'),make('strong','',link.download));return link});links.forEach(link=>box.append(link));if(links.length===1){try{links[0].click()}catch{}}else box.append(make('div','sub','Open or share each file to import all selected events.'));box.append(make('div','sub','Files generated locally. Calendar import is not verified.'))}catch(err){clear();box.append(make('div','sub','Export failed: '+err.message+'. Tell the assistant your selected dates to create a file attachment.'))}});
+q('#s2c-actions').hidden=false;update();
+})();
+</script>
+</div>
