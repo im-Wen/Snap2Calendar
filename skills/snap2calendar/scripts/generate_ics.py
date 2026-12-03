@@ -1,0 +1,163 @@
+"""Snap2Calendar V0.3 draft. CLI: python generate_ics.py confirmed.json output_dir
+Input: {"events": [{"title": ..., "start_date": "YYYY-MM-DD", "end_date": ...,
+"start_time": "HH:MM", "end_time": ..., "timezone": "America/Toronto",
+"all_day": false, "location": ..., "notes": ...}]}.
+All-day end_date is inclusive. Input must contain only confirmed occurrences.
+"""
+import argparse
+import json
+import uuid
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+
+def escape(value):
+    return str(value or '').replace('\\', '\\\\').replace('\r\n', '\n').replace('\r', '\n').replace('\n', '\\n').replace(';', '\\;').replace(',', '\\,')
+
+
+def fold(line):
+    parts = ['']
+    for char in line:
+        if len((parts[-1] + char).encode('utf-8')) > 75:
+            parts.append(' ')
+        parts[-1] += char
+    return '\r\n'.join(parts)
+
+
+def local(day, clock, zone):
+    naive = datetime.fromisoformat(day + 'T' + clock)
+    a = naive.replace(tzinfo=zone, fold=0)
+    b = naive.replace(tzinfo=zone, fold=1)
+    if a.utcoffset() != b.utcoffset() or a.astimezone(timezone.utc).astimezone(zone).replace(tzinfo=None) != naive:
+        raise ValueError('Ambiguous or nonexistent local time: ' + str(naive))
+    return a
+
+
+def normalize(e):
+    if not isinstance(e.get('title'), str) or not e['title'].strip():
+        raise ValueError('Missing title')
+    if e.get('status', 'scheduled') != 'scheduled':
+        raise ValueError('Only confirmed scheduled events are accepted')
+    if not isinstance(e.get('all_day'), bool):
+        raise ValueError('all_day must be boolean')
+    if e['all_day']:
+        start = date.fromisoformat(e['start_date'])
+        end = date.fromisoformat(e['end_date']) + timedelta(days=1)
+        tz = ''
+    else:
+        tz = e['timezone']
+        zone = ZoneInfo(tz)
+        start = local(e['start_date'], e['start_time'], zone)
+        end = local(e['end_date'], e['end_time'], zone)
+    if end <= start:
+        raise ValueError('End must follow start')
+    return (e['title'], e.get('location') or '', e.get('notes') or '', tz, start, end)
+
+
+def stamp(d):
+    return d.strftime('%Y%m%dT%H%M%S') if isinstance(d, datetime) else d.strftime('%Y%m%d')
+
+
+def utcstamp(d):
+    return d.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+
+
+def offset(d):
+    seconds = int(d.total_seconds()); sign = '+' if seconds >= 0 else '-'; seconds = abs(seconds)
+    h, rem = divmod(seconds, 3600); m, s = divmod(rem, 60)
+    return f'{sign}{h:02}{m:02}' + (f'{s:02}' if s else '')
+
+
+def vtimezone(tz, first, last):
+    zone = ZoneInfo(tz)
+    begin = datetime(first.year - 1, 1, 1, tzinfo=timezone.utc)
+    finish = datetime(last.year + 2, 1, 1, tzinfo=timezone.utc)
+    def state(t):
+        d = t.astimezone(zone)
+        return d.utcoffset(), d.dst(), d.tzname()
+    def component(t, old, new):
+        kind = 'DAYLIGHT' if new[1] else 'STANDARD'
+        wall = (t + old[0]).replace(tzinfo=None)
+        return [f'BEGIN:{kind}', 'DTSTART:' + stamp(wall), 'TZOFFSETFROM:' + offset(old[0]), 'TZOFFSETTO:' + offset(new[0]), 'TZNAME:' + escape(new[2]), f'END:{kind}']
+    lines = ['BEGIN:VTIMEZONE', 'TZID:' + tz]
+    previous = state(begin)
+    lines += component(begin, previous, previous)
+    t = begin
+    while t < finish:
+        nxt = min(t + timedelta(hours=6), finish)
+        current = state(nxt)
+        if current != previous:
+            lo, hi = int(t.timestamp()), int(nxt.timestamp())
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if state(datetime.fromtimestamp(mid, timezone.utc)) == previous:
+                    lo = mid
+                else:
+                    hi = mid
+            transition = datetime.fromtimestamp(hi, timezone.utc)
+            lines += component(transition, previous, current)
+        t, previous = nxt, current
+    return lines + ['END:VTIMEZONE']
+
+
+def generate(events, output):
+    if not events:
+        raise ValueError('No confirmed events')
+    groups = defaultdict(list)
+    for e in events:
+        title, loc, notes, tz, start, end = normalize(e)
+        key = (title, loc, notes, tz, start.time() if tz else None, end-start)
+        groups[key].append(start)
+    files = []
+    for (title, loc, notes, tz, clock, duration), starts in groups.items():
+        starts.sort()
+        if len(set(starts)) != len(starts):
+            raise ValueError('Duplicate occurrences in input')
+        # Conservative weekly grouping; irregular dates become individual files.
+        weekly = len(starts) >= 2 and all((s-starts[0]).days % 7 == 0 for s in starts)
+        batches = [starts] if weekly else [[s] for s in starts]
+        for batch in batches:
+            first, last = batch[0], batch[-1]
+            param = ';TZID=' + tz if tz else ';VALUE=DATE'
+            lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Snap2Calendar//EN', 'CALSCALE:GREGORIAN']
+            if tz:
+                lines += vtimezone(tz, first, last + duration)
+            lines += ['BEGIN:VEVENT', 'UID:' + str(uuid.uuid4()) + '@snap2calendar', 'DTSTAMP:' + utcstamp(datetime.now(timezone.utc)), 'SUMMARY:' + escape(title), 'DTSTART' + param + ':' + stamp(first), 'DTEND' + param + ':' + stamp(first+duration)]
+            if loc: lines.append('LOCATION:' + escape(loc))
+            if notes: lines.append('DESCRIPTION:' + escape(notes))
+            if len(batch) > 1:
+                count = (last-first).days // 7 + 1
+                expanded = [first + timedelta(weeks=i) for i in range(count)]
+                excluded = [s for s in expanded if s not in batch]
+                if [s for s in expanded if s not in excluded] != batch:
+                    raise ValueError('Recurrence mismatch')
+                if tz:
+                    for s in expanded:
+                        local(s.date().isoformat(), s.time().isoformat(), ZoneInfo(tz))
+                        end = s + duration
+                        local(end.date().isoformat(), end.time().isoformat(), ZoneInfo(tz))
+                lines.append('RRULE:FREQ=WEEKLY;COUNT=' + str(count))
+                if excluded: lines.append('EXDATE' + param + ':' + ','.join(map(stamp, excluded)))
+            lines += ['END:VEVENT', 'END:VCALENDAR']
+            files.append(('event-%03d.ics' % (len(files)+1), '\r\n'.join(map(fold, lines)) + '\r\n'))
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    if any((output/name).exists() for name, _ in files):
+        raise ValueError('Output files already exist; choose a fresh directory')
+    for name, content in files:
+        (output/name).write_bytes(content.encode('utf-8'))
+    return [output/name for name, _ in files]
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('input', type=Path)
+    parser.add_argument('output', type=Path)
+    args = parser.parse_args()
+    try:
+        for path in generate(json.loads(args.input.read_text(encoding='utf-8'))['events'], args.output):
+            print(path)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        parser.exit(1, f'Error: {exc}\n')
