@@ -3,7 +3,7 @@ name: snap2calendar
 description: Convert photos, screenshots, appointment messages, and schedules into downloadable iCalendar (ICS) files. Use when users want to select, review, and import calendar events, including recurring classes and schedule exceptions.
 metadata:
   version: "0.3"
-  status: draft
+  status: beta-candidate
 ---
 
 # Snap2Calendar
@@ -58,6 +58,8 @@ Do not require target-calendar selection. The importing calendar app controls th
 
 The only user-facing export is a downloadable .ics file. Internal structured data is allowed; do not expose JSON as the final output. Apple Shortcuts and direct calendar integration are not required.
 
+Use `scripts/generate_ics.py` after confirmation. Import its `generate(events, output)` function and pass a list of confirmed event dictionaries and a fresh output directory. Each dictionary requires title, start_date, end_date, all_day, and (for timed events) start_time, end_time, timezone. Optional location and notes are strings. All-day end_date is inclusive in input. Dates use YYYY-MM-DD and times HH:MM. Do not create an intermediate JSON file. Python 3.9+ and available IANA time zone data are required. If script execution is unavailable, disclose the limitation rather than claiming execution.
+
 Generate RFC 5545 iCalendar 2.0 using UTF-8, CRLF line endings, correct text escaping and line folding, unique UIDs, UTC DTSTAMP, and valid DTSTART/DTEND. For local timed recurrence, use an appropriate TZID and matching VTIMEZONE. For all-day events, use DATE values and an exclusive end date. Omit METHOD, ORGANIZER, and ATTENDEE for ordinary imports.
 
 Choose the structure that exactly represents confirmed sessions:
@@ -86,4 +88,4 @@ Keep user-specific data private. Do not publish personal configuration or send d
 
 ## Development status
 
-V0.3 draft. The packaged generation/validation script and standalone regression tests are pending. For development or testing discussions, respond normally instead of starting event extraction.
+V0.3 beta candidate. The generation script is included; full independent output validation and standalone platform regression tests remain pending. For development or testing discussions, respond normally instead of starting event extraction.
