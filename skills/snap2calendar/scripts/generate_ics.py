@@ -1,8 +1,6 @@
-"""Snap2Calendar V0.3 draft. CLI: python generate_ics.py output_dir < stdin (JSON data); or call generate(events, output_dir) directly
-Input: {"events": [{"title": ..., "start_date": "YYYY-MM-DD", "end_date": ...,
-"start_time": "HH:MM", "end_time": ..., "timezone": "America/Toronto",
-"all_day": false, "location": ..., "notes": ...}]}.
-All-day end_date is inclusive. Input must contain only confirmed occurrences.
+"""Generate one ICS per compatible weekly series or standalone confirmed event.
+CLI: python generate_ics.py output_dir < input.json; or generate(events, output).
+All-day end_date is inclusive. Requires Python 3.9+ and IANA zone data.
 """
 import argparse
 import json
@@ -39,8 +37,8 @@ def local(day, clock, zone):
 def normalize(e):
     if not isinstance(e.get('title'), str) or not e['title'].strip():
         raise ValueError('Missing title')
-    if e.get('status', 'scheduled') != 'scheduled':
-        raise ValueError('Only confirmed scheduled events are accepted')
+    if e.get('status', 'scheduled') != 'scheduled' or e.get('blocked'):
+        raise ValueError('Only confirmed valid scheduled events are accepted')
     if not isinstance(e.get('all_day'), bool):
         raise ValueError('all_day must be boolean')
     if e['all_day']:
@@ -109,16 +107,15 @@ def generate(events, output):
     groups = defaultdict(list)
     for e in events:
         title, loc, notes, tz, start, end = normalize(e)
-        key = (title, loc, notes, tz, start.time() if tz else None, end-start)
+        # Separate different weekdays, preserving the original weekly-series strategy.
+        key = (title, loc, notes, tz, start.time() if tz else None, end-start, start.weekday())
         groups[key].append(start)
     files = []
-    for (title, loc, notes, tz, clock, duration), starts in groups.items():
+    for (title, loc, notes, tz, clock, duration, weekday), starts in groups.items():
         starts.sort()
         if len(set(starts)) != len(starts):
             raise ValueError('Duplicate occurrences in input')
-        # Conservative weekly grouping; irregular dates become individual files.
         weekly = len(starts) >= 2 and all((s-starts[0]).days % 7 == 0 for s in starts)
-        # Avoid recurrence duration changes across offset transitions.
         if tz and any(s.utcoffset() != (s+duration).utcoffset() for s in starts):
             weekly = False
         batches = [starts] if weekly else [[s] for s in starts]
@@ -138,7 +135,7 @@ def generate(events, output):
                 if [s for s in expanded if s not in excluded] != batch:
                     raise ValueError('Recurrence mismatch')
                 if tz:
-                    for s in expanded:
+                    for s in batch:
                         local(s.date().isoformat(), s.time().isoformat(), ZoneInfo(tz))
                         end = s + duration
                         local(end.date().isoformat(), end.time().isoformat(), ZoneInfo(tz))
