@@ -12,7 +12,7 @@ I often receive my kids' event information through school notices, appointment m
 
 1. **Snap** — Take or upload a picture of your schedule, or paste event information.
 2. **Select** — Choose the events you want to attend. Review your selections if needed.
-3. **Generate** — Create an ICS file and open or share it to your calendar app.
+3. **Generate** — Generate one ICS file per compatible program series, then open or share each file to your calendar app.
 
 
 ## Getting started
@@ -26,16 +26,14 @@ Upload the release ZIP into a new ChatGPT chat. If the skill is recognized, it p
 - Select individual dates, entire weekdays, or activity groups.
 - Optionally review selected events before generating ICS files.
 - Edit event details when needed, exclude cancelled sessions, and flag past dates.
-- Generate one downloadable ICS file per confirmed batch for regular and recurring events without extra confirmations or calendar configuration.
+- Generate all program-based ICS files in one confirmation, using RRULE and EXDATE for compatible recurring sessions. Different time slots may require separate files. No calendar configuration.
 
 
 ## Project Status
 
-**Skill V0.5 — Beta candidate (in development)**
+**Skill V0.6 — Beta candidate**
 
-V0.5 introduces a simplified selection interface, optional event review, direct ICS generation, and tappable file links. No personal calendar configuration is required.
-
-Weekly recurrence and cancellation handling passed import tests on iPhone 11 using Calendars 5 in V0.3. V0.5 combines unrelated events and recurring series in one ICS file. Importing multiple unrelated events on iPhone still requires verification. V0.5 interactive rendering, native file sharing, and standalone skill installation still require testing. Automatic collapse while scrolling is deferred to a future version.
+V0.6 replaces V0.5 single-file batch export with one ICS file per compatible program series. On iPhone 11 using Calendars 5, a combined file imported only its first program; three separate program files successfully imported the seven selected sessions. Weekly RRULE and EXDATE were verified in earlier tests. The updated package still needs end-to-end testing on the device; cross-platform compatibility is not guaranteed. Automatic activation from ZIP upload remains a known limitation.
 
 See [CHANGELOG.md](https://github.com/im-Wen/Snap2Calendar/blob/main/CHANGELOG.md) for version history.
 
