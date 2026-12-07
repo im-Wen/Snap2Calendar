@@ -2,12 +2,19 @@
 <style>
 #s2c-v06{--border:var(--viz-border,#9996);--accent:var(--viz-accent,#367bdf);--tint:var(--viz-accent-bg,#367bdf18);--muted:var(--viz-muted,#777);font:inherit;max-width:100%}
 #s2c-v06 .program{border-bottom:1px solid var(--border);padding:8px 0}
-#s2c-v06 .head,#s2c-v06 .weekday{display:flex;gap:10px;align-items:center;min-height:44px}
-#s2c-v06 .toggle{flex:1;min-width:0;min-height:44px;display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:17px;font-weight:600;background:none;border:0;color:inherit}
-#s2c-v06 input{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0}
-#s2c-v06 .row{padding:4px 0 12px 12px}
-#s2c-v06 .dates{display:flex;flex-wrap:wrap;gap:7px;padding-left:28px}
-#s2c-v06 .date,#s2c-v06 .chip{min-width:48px;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:none;color:inherit;font:inherit}
+#s2c-v06 .head,#s2c-v06 .weekday{display:flex;gap:8px;align-items:center;min-height:44px}
+#s2c-v06 .toggle{flex:1;min-width:0;min-height:44px;display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:17px;font-weight:600;background:none;border:0;color:inherit;padding:0;cursor:pointer}
+#s2c-v06 .meta{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:32px}
+#s2c-v06 .heading{flex:1;min-width:0;overflow-wrap:anywhere}
+#s2c-v06 .count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#s2c-v06 .circle{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;background:none;border:0;color:inherit;cursor:pointer}
+#s2c-v06 .circle svg{width:22px;height:22px;display:block;overflow:visible}
+#s2c-v06 .circle svg circle{fill:none;stroke:var(--muted);stroke-opacity:.65;stroke-width:1.4}
+#s2c-v06 .circle svg path{display:none;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#s2c-v06 .circle[aria-checked=mixed] .dash,#s2c-v06 .circle[aria-checked=true] .tick{display:block}
+#s2c-v06 .row{padding:4px 0 10px}
+#s2c-v06 .dates{display:flex;flex-wrap:wrap;gap:7px}
+#s2c-v06 .date,#s2c-v06 .chip{min-width:48px;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:none;color:inherit;font:inherit}
 #s2c-v06 .date[aria-pressed=true],#s2c-v06 .chip{background:var(--tint);border:2px solid var(--accent);font-weight:600}
 #s2c-v06 .past{border-style:dashed}
 #s2c-v06 .sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
@@ -15,11 +22,12 @@
 #s2c-v06 .primary{background:var(--tint);border:2px solid var(--accent)}
 #s2c-v06 button:disabled{opacity:.4}
 #s2c-v06 .fixed:disabled{opacity:1}
-#s2c-v06 .select-all{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+#s2c-v06 .select-all{min-height:44px;padding:0 4px;font:inherit;font-size:13px;white-space:nowrap;background:none;border:0;color:inherit;cursor:pointer}
 #s2c-v06 .summary{border:1px solid var(--border);border-radius:12px;padding:14px}
 #s2c-v06 .file{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:8px;text-decoration:none;color:inherit;overflow-wrap:anywhere}
+#s2c-v06 .file strong{flex:1;min-width:0}
 #s2c-v06 [hidden]{display:none!important}
-#s2c-v06 button:focus-visible,#s2c-v06 input:focus-visible,#s2c-v06 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#s2c-v06 button:focus-visible,#s2c-v06 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </style>
 <h2 id="s2c-title" class="text-xl font-semibold">Step 2 — Select your dates</h2>
 <div id="s2c-source-warnings" class="sub"></div>
@@ -28,7 +36,7 @@
 <h3>Step 3 — Review or generate</h3>
 <div id="s2c-count" class="sub" aria-live="polite"></div>
 <div id="s2c-choice" class="sub">↳ Review your selection, or generate directly.</div>
-<button id="s2c-show" type="button" class="action primary" disabled>Show Selected Events</button>
+<button id="s2c-show" type="button" class="action" disabled>Show Selected Events</button>
 <section id="s2c-review" class="summary" hidden><h3 class="font-semibold">Your selected events</h3><div id="s2c-summary"></div></section>
 <div id="s2c-warning" class="sub" aria-live="polite"></div>
 <button id="s2c-generate" type="button" class="action" disabled>Generate ICS</button>
@@ -42,7 +50,7 @@ const q=s=>r.querySelector(s),make=(tag,cls,txt)=>{const n=document.createElemen
 let batch;try{batch=JSON.parse(q('#s2c-data').textContent);if(!Array.isArray(batch.events))throw Error('Invalid events')}catch{q('#s2c-list').textContent='Unable to load schedule. Please provide it again.';return}
 q('#s2c-title').textContent=batch.events.length?'Step 2 — Select your dates':'Step 1 — Snap';
 if(!batch.events.length){q('#s2c-list').textContent='Take or upload a picture of your schedule.';return}
-const ids=new Set(),groups=new Map(),events=[],urls=[];let review=false;
+const ids=new Set(),groups=new Map(),events=[],urls=[];let review=false,generating=false;
 const dayMs=86400000,weekMs=7*dayMs,clock=/^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 function dateMs(s){if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return NaN;const x=Date.parse(s+'T00:00:00Z');return Number.isFinite(x)&&new Date(x).toISOString().slice(0,10)===s?x:NaN}
 function parseStamp(s){if(!/^\d{8}T\d{6}Z$/.test(s||''))return NaN;return Date.parse(s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8)+'T'+s.slice(9,11)+':'+s.slice(11,13)+':'+s.slice(13,15)+'Z')}
@@ -69,31 +77,43 @@ if(!events.length){q('#s2c-list').textContent='No scheduled events found.';retur
 if(events.length===1&&!events[0].blocked)events[0].selected=true;
 const ws=Array.isArray(batch.warnings)?batch.warnings.filter(x=>typeof x==='string'):[];if(events.some(e=>e.past))ws.push('⚠ Dates marked * have passed.');q('#s2c-source-warnings').textContent=ws.join(' ');
 const eligible=es=>es.filter(e=>!e.blocked),picked=()=>events.filter(e=>e.selected&&!e.blocked);
-function sync(c,es){if(!c)return;const a=eligible(es),n=a.filter(e=>e.selected).length;c.checked=a.length>0&&n===a.length;c.indeterminate=n>0&&n<a.length;c.disabled=!a.length}
+function counts(es){const a=eligible(es);return {total:a.length,n:a.filter(e=>e.selected).length}}
+function sync(g,es){const {total,n}=counts(es);if(g.count)g.count.textContent=n+'/'+total;if(g.action){g.action.textContent=total>0&&n===total?'Deselect all':'Select all';g.action.disabled=generating||!total;g.action.setAttribute('aria-label',g.action.textContent+' '+g.name)}if(g.check){g.check.setAttribute('aria-checked',total>0&&n===total?'true':n>0?'mixed':'false');g.check.disabled=generating||!total}}
 function clear(){q('#s2c-files').replaceChildren();while(urls.length)URL.revokeObjectURL(urls.pop())}
-function set(es,value){eligible(es).forEach(e=>e.selected=value);review=false;clear();update()}
-function checkbox(es,label){const c=make('input');c.type='checkbox';c.setAttribute('aria-label',label);c.addEventListener('change',()=>set(es,c.checked));return c}
+function set(es,value){if(generating)return;eligible(es).forEach(e=>e.selected=value);review=false;clear();update()}
+function toggleAll(es){const {n,total}=counts(es);set(es,n!==total)}
+function checkbox(es,label){const c=make('button','circle');c.type='button';c.setAttribute('role','checkbox');c.setAttribute('aria-label',label);c.setAttribute('aria-checked','false');c.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.4"/><path class="dash" d="M8 12 H16"/><path class="tick" d="M7.5 12 L10.5 15 L16.5 9"/></svg>';c.addEventListener('click',()=>toggleAll(es));return c}
 function warnings(e){return [...(e.blocked?['Needs correction before export']:[]),...(Array.isArray(e.warnings)?e.warnings:[])].join(' · ')}
 function rowHeading(row){return row.weekday+' · '+row.time+(row.timezone&&!row.events[0].all_day?' · '+row.timezone:'')+(row.location?' · '+row.location:'')}
 for(const g of groups.values()){
  const section=make('section','program'),head=make('div','head'),body=make('div'),toggle=make('button','toggle',g.name),arrow=make('span','sub','⌄');toggle.type='button';toggle.setAttribute('aria-expanded','true');toggle.append(arrow);
- if(events.length>1){g.check=checkbox(g.events,'Select all '+g.name);const gl=make('label','select-all');gl.append(g.check,make('span','','Select all'));head.append(gl);toggle.addEventListener('click',()=>{body.hidden=!body.hidden;arrow.textContent=body.hidden?'›':'⌄';toggle.setAttribute('aria-expanded',String(!body.hidden))});head.append(toggle)}else{head.append(make('strong','',g.name))}
- section.append(head,body);
+ if(events.length>1){toggle.addEventListener('click',()=>{body.hidden=!body.hidden;arrow.textContent=body.hidden?'›':'⌄';toggle.setAttribute('aria-expanded',String(!body.hidden))});head.append(toggle)}else{head.append(make('strong','',g.name))}
+ section.append(head);
+ if(events.length>1){const meta=make('div','meta'),left=make('div','sub');const months=[...new Set(g.events.filter(e=>Number.isFinite(dateMs(e.start_date))).map(e=>e.start_date.slice(0,7)))].sort();if(months.length===1){left.append(document.createTextNode(new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(months[0]+'-01T00:00:00Z'))+' · '))}g.count=make('span','count');left.append(g.count,document.createTextNode(' selected'));g.action=make('button','select-all','Select all');g.action.type='button';g.action.addEventListener('click',()=>toggleAll(g.events));meta.append(left,g.action);section.append(meta)}
+ section.append(body);
  for(const row of g.rows.values()){
-  row.events.sort((a,b)=>String(a.start_date).localeCompare(String(b.start_date)));const rowEl=make('div','row'),label=make('label','weekday'),heading=make('span');if(events.length>1){row.check=checkbox(row.events,'Select '+g.name+' '+row.weekday+' '+row.time);label.append(row.check,make('span','sub','Select all'))}
-  if(row.title!==g.name)heading.append(make('strong','',row.title),make('br'));heading.append(make('strong','',row.weekday),make('br'),make('span','sub',row.time+(row.timezone&&!row.events[0].all_day?' · '+row.timezone:'')));if(row.location)heading.append(make('br'),make('span','sub',row.location));label.append(heading);rowEl.append(label);const dates=make('div','dates');
+  row.events.sort((a,b)=>String(a.start_date).localeCompare(String(b.start_date)));const rowEl=make('div','row'),label=make('div','weekday'),heading=make('div','heading');
+  if(row.title!==g.name)heading.append(make('strong','',row.title),make('br'));heading.append(make('strong','',row.weekday),make('br'),make('span','sub',row.time+(row.timezone&&!row.events[0].all_day?' · '+row.timezone:'')));if(row.location)heading.append(make('br'),make('span','sub',row.location));label.append(heading);
+  if(events.length>1){row.count=make('span','count');row.check=checkbox(row.events,'Select all '+g.name+' '+row.weekday+' '+row.time);label.append(row.count,row.check)}
+  rowEl.append(label);const dates=make('div','dates');
   for(const e of row.events){const b=make('button','date'+(e.past?' past':''),e.label+(e.past?'*':''));b.type='button';b.disabled=e.blocked;b.setAttribute('aria-label',e.title+' '+e.label+(e.past?' · Past date':'')+(warnings(e)?' · '+warnings(e):''));if(events.length===1){b.disabled=true;b.classList.add('fixed')}else b.addEventListener('click',()=>set([e],!e.selected));e.button=b;dates.append(b);if(warnings(e))dates.append(make('div','sub',e.label+': '+warnings(e)))}rowEl.append(dates);body.append(rowEl);
  }q('#s2c-list').append(section);
 }
 function summary(){const box=q('#s2c-summary');box.replaceChildren();for(const g of groups.values()){if(!g.events.some(e=>e.selected))continue;const s=make('section','program');s.append(make('strong','',g.name));for(const row of g.rows.values()){const es=row.events.filter(e=>e.selected);if(!es.length)continue;s.append(make('div','sub',rowHeading(row)));if(row.title!==g.name)s.append(make('div','',row.title));const ds=make('div','dates');es.forEach(e=>ds.append(make('span','chip',e.label+(e.past?'*':''))));s.append(ds)}box.append(s)}if(!picked().length)box.textContent='No events selected.'}
-function update(){for(const g of groups.values()){sync(g.check,g.events);for(const row of g.rows.values())sync(row.check,row.events);g.events.forEach(e=>e.button.setAttribute('aria-pressed',String(e.selected)))}q('#s2c-count').textContent=picked().length+' selected';const any=picked().length>0,show=q('#s2c-show'),gen=q('#s2c-generate');show.hidden=events.length===1;q('#s2c-choice').hidden=events.length===1;show.disabled=!any&&!review;gen.disabled=!any;show.textContent=review?'Hide Selected Events':'Show Selected Events';show.classList.toggle('primary',false);gen.classList.toggle('primary',any&&(review||events.length===1));q('#s2c-review').hidden=!review;q('#s2c-warning').textContent=picked().some(e=>e.past)?'⚠ Your selection includes past dates.':'';if(review)summary()}
+function update(){for(const g of groups.values()){sync(g,g.events);for(const row of g.rows.values())sync(row,row.events);g.events.forEach(e=>{e.button.setAttribute('aria-pressed',String(e.selected));e.button.disabled=generating||e.blocked||events.length===1})}q('#s2c-count').textContent=picked().length+' selected';const any=picked().length>0,show=q('#s2c-show'),gen=q('#s2c-generate');show.hidden=events.length===1;q('#s2c-choice').hidden=events.length===1;show.disabled=generating||(!any&&!review);gen.disabled=generating||!any;show.textContent=review?'Hide Selected Events':'Show Selected Events';show.classList.toggle('primary',false);gen.classList.toggle('primary',any&&(review||events.length===1));q('#s2c-review').hidden=!review;q('#s2c-warning').textContent=picked().some(e=>e.past)?'⚠ Your selection includes past dates.':'';if(review)summary()}
 q('#s2c-show').addEventListener('click',()=>{review=!review;update()});
 function escape(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,')}
 function fold(s){const enc=new TextEncoder(),p=[''];for(const c of s){let i=p.length-1;if(enc.encode(p[i]+c).length>75){p.push(' ');i++}p[i]+=c}return p.join('\r\n')}
 function series(es){const m=new Map();for(const e of es){const key=JSON.stringify([e.program||e.title,e.title,e.location||'',e.notes||'',e.all_day,e.timezone||'',e.start_time||'',e.end_time||'',e.endMs-e.startMs,new Date(e.startMs).getUTCDay(),e.all_day?'':utcStamp(e.startMs).slice(9,15)]);if(!m.has(key))m.set(key,[]);m.get(key).push(e)}return [...m.values()].flatMap(a=>{a.sort((x,y)=>x.startMs-y.startMs);if(a.length===1)return[a];const first=a[0].startMs,span=(a[a.length-1].startMs-first)/weekMs;if(new Set(a.map(e=>e.startMs)).size!==a.length)throw Error('Duplicate occurrence');return Number.isInteger(span)&&span<=520&&a.every(e=>(e.startMs-first)%weekMs===0)?[a]:a.map(e=>[e])})}
 function ics(a){const e=a[0],param=e.all_day?';VALUE=DATE':'',uid=(globalThis.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'@snap2calendar';const lines=['BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utcStamp(Date.now()),'SUMMARY:'+escape(e.title),'DTSTART'+param+':'+stamp(e.startMs,e.all_day),'DTEND'+param+':'+stamp(e.endMs,e.all_day)];if(e.location)lines.push('LOCATION:'+escape(e.location));if(e.notes)lines.push('DESCRIPTION:'+escape(e.notes));if(a.length>1){const chosen=new Set(a.map(x=>x.startMs)),count=(a[a.length-1].startMs-e.startMs)/weekMs+1,excluded=[],expanded=[];for(let i=0;i<count;i++){const x=e.startMs+i*weekMs;if(chosen.has(x))expanded.push(x);else excluded.push(stamp(x,e.all_day))}if(expanded.length!==a.length||expanded.some((x,i)=>x!==a[i].startMs))throw Error('Recurrence mismatch');lines.push('RRULE:FREQ=WEEKLY;COUNT='+count);if(excluded.length)lines.push('EXDATE'+param+':'+excluded.join(','))}return lines.concat('END:VEVENT')}
 function fileName(a,used){const e=a[0],program=e.program||e.title,label=program===e.title?program:program+'-'+e.title;const safe=label.normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^[-_]+|[-_]+$/g,'').slice(0,70)||'event';const stem=safe+'-'+e.start_date.replace(/-/g,'')+(e.all_day?'':'-'+e.start_time.replace(':',''));let name=stem+'.ics',n=2;while(used.has(name.toLowerCase()))name=stem+'-'+(n++)+'.ics';used.add(name.toLowerCase());return name}
-q('#s2c-generate').addEventListener('click',()=>{const es=picked();if(!es.length)return;clear();const box=q('#s2c-files');try{const batches=series(es);if(batches.reduce((n,a)=>n+a.length,0)!==es.length)throw Error('Selection mismatch');const used=new Set(),links=[];for(const a of batches){const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Snap2Calendar//EN','CALSCALE:GREGORIAN',...ics(a),'END:VCALENDAR'];const blob=new Blob([lines.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);urls.push(url);const link=make('a','file');link.href=url;link.download=fileName(a,used);link.append(make('span','','📄'),make('strong','',link.download),make('span','sub',a.length+' '+(a.length===1?'event':'events')));links.push(link)}box.append(make('div','sub',es.length+' selected events · '+links.length+' ICS '+(links.length===1?'file':'files')), ...links);if(links.length===1){try{links[0].click()}catch{}}box.append(make('div','sub',links.length===1?'Open or share this file to import.':'Open or share each program file to import all selected events.'));box.append(make('div','sub','Files generated locally. Calendar import is not verified.'))}catch(err){clear();box.append(make('div','sub','Export failed: '+err.message+'. Tell the assistant your selected dates to create file attachments.'))}});
+q('#s2c-generate').addEventListener('click',async()=>{const es=picked();if(!es.length||generating)return;clear();const box=q('#s2c-files');generating=true;update();box.textContent='Generating calendar files…';try{
+// Yield a frame so the status can paint before synchronous generation.
+await new Promise(resolve=>{if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>setTimeout(resolve,0));else setTimeout(resolve,0)});
+const batches=series(es);if(batches.reduce((n,a)=>n+a.length,0)!==es.length)throw Error('Selection mismatch');const used=new Set(),links=[];for(const a of batches){const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Snap2Calendar//EN','CALSCALE:GREGORIAN',...ics(a),'END:VCALENDAR'];const blob=new Blob([lines.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);urls.push(url);const link=make('a','file');link.href=url;link.download=fileName(a,used);link.append(make('span','','📄'),make('strong','',link.download),make('span','sub',a.length+' '+(a.length===1?'event':'events')));links.push(link)}box.replaceChildren(make('strong','','Calendar files ready'),...links);if(links.length===1){try{links[0].click()}catch{}}if(links.length>1)box.append(make('div','sub','Open or share each file to import.'));
+// The browser generator checks recurrence expansion but does not independently parse output.
+box.append(make('div','sub','Local export; independent validation not performed.'));
+}catch(err){clear();box.append(make('div','sub','Export failed: '+err.message+'. Tell the assistant your selected dates to create file attachments.'))}finally{generating=false;update()}});
 q('#s2c-actions').hidden=false;update();
 })();
 </script>
