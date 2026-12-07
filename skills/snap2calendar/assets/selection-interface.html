@@ -1,25 +1,25 @@
-<div id="s2c-v05" class="space-y-3">
+<div id="s2c-v06" class="space-y-3">
 <style>
-#s2c-v05{--border:var(--viz-border,#9996);--accent:var(--viz-accent,#367bdf);--tint:var(--viz-accent-bg,#367bdf18);--muted:var(--viz-muted,#777);font:inherit;max-width:100%}
-#s2c-v05 .program{border-bottom:1px solid var(--border);padding:8px 0}
-#s2c-v05 .head,#s2c-v05 .weekday{display:flex;gap:10px;align-items:center;min-height:44px}
-#s2c-v05 .toggle{flex:1;min-width:0;min-height:44px;display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:17px;font-weight:600;background:none;border:0;color:inherit}
-#s2c-v05 input{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0}
-#s2c-v05 .row{padding:4px 0 12px 12px}
-#s2c-v05 .dates{display:flex;flex-wrap:wrap;gap:7px;padding-left:28px}
-#s2c-v05 .date,#s2c-v05 .chip{min-width:48px;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:none;color:inherit;font:inherit}
-#s2c-v05 .date[aria-pressed=true],#s2c-v05 .chip{background:var(--tint);border:2px solid var(--accent);font-weight:600}
-#s2c-v05 .past{border-style:dashed}
-#s2c-v05 .sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-#s2c-v05 .action{display:block;width:100%;min-height:48px;border:1px solid var(--border);border-radius:11px;font:inherit;font-weight:600;color:inherit;background:none;margin:10px 0}
-#s2c-v05 .primary{background:var(--tint);border:2px solid var(--accent)}
-#s2c-v05 button:disabled{opacity:.4}
-#s2c-v05 .fixed:disabled{opacity:1}
-#s2c-v05 .select-all{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
-#s2c-v05 .summary{border:1px solid var(--border);border-radius:12px;padding:14px}
-#s2c-v05 .file{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:8px;text-decoration:none;color:inherit;overflow-wrap:anywhere}
-#s2c-v05 [hidden]{display:none!important}
-#s2c-v05 button:focus-visible,#s2c-v05 input:focus-visible,#s2c-v05 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#s2c-v06{--border:var(--viz-border,#9996);--accent:var(--viz-accent,#367bdf);--tint:var(--viz-accent-bg,#367bdf18);--muted:var(--viz-muted,#777);font:inherit;max-width:100%}
+#s2c-v06 .program{border-bottom:1px solid var(--border);padding:8px 0}
+#s2c-v06 .head,#s2c-v06 .weekday{display:flex;gap:10px;align-items:center;min-height:44px}
+#s2c-v06 .toggle{flex:1;min-width:0;min-height:44px;display:flex;justify-content:space-between;align-items:center;text-align:left;font-size:17px;font-weight:600;background:none;border:0;color:inherit}
+#s2c-v06 input{width:20px;height:20px;accent-color:var(--accent);flex-shrink:0}
+#s2c-v06 .row{padding:4px 0 12px 12px}
+#s2c-v06 .dates{display:flex;flex-wrap:wrap;gap:7px;padding-left:28px}
+#s2c-v06 .date,#s2c-v06 .chip{min-width:48px;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:none;color:inherit;font:inherit}
+#s2c-v06 .date[aria-pressed=true],#s2c-v06 .chip{background:var(--tint);border:2px solid var(--accent);font-weight:600}
+#s2c-v06 .past{border-style:dashed}
+#s2c-v06 .sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#s2c-v06 .action{display:block;width:100%;min-height:48px;border:1px solid var(--border);border-radius:11px;font:inherit;font-weight:600;color:inherit;background:none;margin:10px 0}
+#s2c-v06 .primary{background:var(--tint);border:2px solid var(--accent)}
+#s2c-v06 button:disabled{opacity:.4}
+#s2c-v06 .fixed:disabled{opacity:1}
+#s2c-v06 .select-all{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}
+#s2c-v06 .summary{border:1px solid var(--border);border-radius:12px;padding:14px}
+#s2c-v06 .file{display:flex;gap:12px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:8px;text-decoration:none;color:inherit;overflow-wrap:anywhere}
+#s2c-v06 [hidden]{display:none!important}
+#s2c-v06 button:focus-visible,#s2c-v06 input:focus-visible,#s2c-v06 a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 </style>
 <h2 id="s2c-title" class="text-xl font-semibold">Step 2 — Select your dates</h2>
 <div id="s2c-source-warnings" class="sub"></div>
@@ -37,7 +37,7 @@
 <script type="application/json" id="s2c-data">{"title":"Snap2Calendar","events":[]}</script>
 <script>
 (()=>{
-const r=document.getElementById('s2c-v05');if(!r||r.dataset.ready)return;r.dataset.ready='1';
+const r=document.getElementById('s2c-v06');if(!r||r.dataset.ready)return;r.dataset.ready='1';
 const q=s=>r.querySelector(s),make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
 let batch;try{batch=JSON.parse(q('#s2c-data').textContent);if(!Array.isArray(batch.events))throw Error('Invalid events')}catch{q('#s2c-list').textContent='Unable to load schedule. Please provide it again.';return}
 q('#s2c-title').textContent=batch.events.length?'Step 2 — Select your dates':'Step 1 — Snap';
@@ -90,9 +90,10 @@ function update(){for(const g of groups.values()){sync(g.check,g.events);for(con
 q('#s2c-show').addEventListener('click',()=>{review=!review;update()});
 function escape(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,')}
 function fold(s){const enc=new TextEncoder(),p=[''];for(const c of s){let i=p.length-1;if(enc.encode(p[i]+c).length>75){p.push(' ');i++}p[i]+=c}return p.join('\r\n')}
-function series(es){const m=new Map();for(const e of es){const key=JSON.stringify([e.title,e.location||'',e.notes||'',e.all_day,e.timezone||'',e.start_time||'',e.end_time||'',e.endMs-e.startMs,new Date(e.startMs).getUTCDay(),e.all_day?'':utcStamp(e.startMs).slice(9,15)]);if(!m.has(key))m.set(key,[]);m.get(key).push(e)}return [...m.values()].flatMap(a=>{a.sort((x,y)=>x.startMs-y.startMs);if(a.length===1)return[a];const first=a[0].startMs,span=(a[a.length-1].startMs-first)/weekMs;if(new Set(a.map(e=>e.startMs)).size!==a.length)throw Error('Duplicate occurrence');return Number.isInteger(span)&&span<=520&&a.every(e=>(e.startMs-first)%weekMs===0)?[a]:a.map(e=>[e])})}
+function series(es){const m=new Map();for(const e of es){const key=JSON.stringify([e.program||e.title,e.title,e.location||'',e.notes||'',e.all_day,e.timezone||'',e.start_time||'',e.end_time||'',e.endMs-e.startMs,new Date(e.startMs).getUTCDay(),e.all_day?'':utcStamp(e.startMs).slice(9,15)]);if(!m.has(key))m.set(key,[]);m.get(key).push(e)}return [...m.values()].flatMap(a=>{a.sort((x,y)=>x.startMs-y.startMs);if(a.length===1)return[a];const first=a[0].startMs,span=(a[a.length-1].startMs-first)/weekMs;if(new Set(a.map(e=>e.startMs)).size!==a.length)throw Error('Duplicate occurrence');return Number.isInteger(span)&&span<=520&&a.every(e=>(e.startMs-first)%weekMs===0)?[a]:a.map(e=>[e])})}
 function ics(a){const e=a[0],param=e.all_day?';VALUE=DATE':'',uid=(globalThis.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2))+'@snap2calendar';const lines=['BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+utcStamp(Date.now()),'SUMMARY:'+escape(e.title),'DTSTART'+param+':'+stamp(e.startMs,e.all_day),'DTEND'+param+':'+stamp(e.endMs,e.all_day)];if(e.location)lines.push('LOCATION:'+escape(e.location));if(e.notes)lines.push('DESCRIPTION:'+escape(e.notes));if(a.length>1){const chosen=new Set(a.map(x=>x.startMs)),count=(a[a.length-1].startMs-e.startMs)/weekMs+1,excluded=[],expanded=[];for(let i=0;i<count;i++){const x=e.startMs+i*weekMs;if(chosen.has(x))expanded.push(x);else excluded.push(stamp(x,e.all_day))}if(expanded.length!==a.length||expanded.some((x,i)=>x!==a[i].startMs))throw Error('Recurrence mismatch');lines.push('RRULE:FREQ=WEEKLY;COUNT='+count);if(excluded.length)lines.push('EXDATE'+param+':'+excluded.join(','))}return lines.concat('END:VEVENT')}
-q('#s2c-generate').addEventListener('click',()=>{const es=picked();if(!es.length)return;clear();const box=q('#s2c-files');try{const batches=series(es);if(batches.reduce((n,a)=>n+a.length,0)!==es.length)throw Error('Selection mismatch');const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Snap2Calendar//EN','CALSCALE:GREGORIAN',...batches.flatMap(ics),'END:VCALENDAR'];const blob=new Blob([lines.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);urls.push(url);const link=make('a','file');link.href=url;link.download='snap2calendar.ics';link.append(make('span','','📄'),make('strong','',link.download));box.append(link);try{link.click()}catch{}box.append(make('div','sub','File generated locally. Calendar import is not verified.'))}catch(err){clear();box.append(make('div','sub','Export failed: '+err.message+'. Tell the assistant your selected dates to create a file attachment.'))}});
+function fileName(a,used){const e=a[0],program=e.program||e.title,label=program===e.title?program:program+'-'+e.title;const safe=label.normalize('NFKC').replace(/[^\p{L}\p{N}_-]+/gu,'-').replace(/^[-_]+|[-_]+$/g,'').slice(0,70)||'event';const stem=safe+'-'+e.start_date.replace(/-/g,'')+(e.all_day?'':'-'+e.start_time.replace(':',''));let name=stem+'.ics',n=2;while(used.has(name.toLowerCase()))name=stem+'-'+(n++)+'.ics';used.add(name.toLowerCase());return name}
+q('#s2c-generate').addEventListener('click',()=>{const es=picked();if(!es.length)return;clear();const box=q('#s2c-files');try{const batches=series(es);if(batches.reduce((n,a)=>n+a.length,0)!==es.length)throw Error('Selection mismatch');const used=new Set(),links=[];for(const a of batches){const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Snap2Calendar//EN','CALSCALE:GREGORIAN',...ics(a),'END:VCALENDAR'];const blob=new Blob([lines.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);urls.push(url);const link=make('a','file');link.href=url;link.download=fileName(a,used);link.append(make('span','','📄'),make('strong','',link.download),make('span','sub',a.length+' '+(a.length===1?'event':'events')));links.push(link)}box.append(make('div','sub',es.length+' selected events · '+links.length+' ICS '+(links.length===1?'file':'files')), ...links);if(links.length===1){try{links[0].click()}catch{}}box.append(make('div','sub',links.length===1?'Open or share this file to import.':'Open or share each program file to import all selected events.'));box.append(make('div','sub','Files generated locally. Calendar import is not verified.'))}catch(err){clear();box.append(make('div','sub','Export failed: '+err.message+'. Tell the assistant your selected dates to create file attachments.'))}});
 q('#s2c-actions').hidden=false;update();
 })();
 </script>
