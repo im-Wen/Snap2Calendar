@@ -1,4 +1,4 @@
-"""Generate one ICS per compatible weekly series or standalone confirmed event.
+"""Generate one ICS per confirmed batch.
 CLI: python generate_ics.py output_dir < input.json; or generate(events, output).
 All-day end_date is inclusive. Requires Python 3.9+ and IANA zone data.
 """
@@ -110,7 +110,8 @@ def generate(events, output):
         # Separate different weekdays, preserving the original weekly-series strategy.
         key = (title, loc, notes, tz, start.time() if tz else None, end-start, start.weekday())
         groups[key].append(start)
-    files = []
+    components = []
+    zones = defaultdict(list)
     for (title, loc, notes, tz, clock, duration, weekday), starts in groups.items():
         starts.sort()
         if len(set(starts)) != len(starts):
@@ -122,10 +123,9 @@ def generate(events, output):
         for batch in batches:
             first, last = batch[0], batch[-1]
             param = ';TZID=' + tz if tz else ';VALUE=DATE'
-            lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Snap2Calendar//EN', 'CALSCALE:GREGORIAN']
             if tz:
-                lines += vtimezone(tz, first, last + duration)
-            lines += ['BEGIN:VEVENT', 'UID:' + str(uuid.uuid4()) + '@snap2calendar', 'DTSTAMP:' + utcstamp(datetime.now(timezone.utc)), 'SUMMARY:' + escape(title), 'DTSTART' + param + ':' + stamp(first), 'DTEND' + param + ':' + stamp(first+duration)]
+                zones[tz].extend([first, last + duration])
+            lines = ['BEGIN:VEVENT', 'UID:' + str(uuid.uuid4()) + '@snap2calendar', 'DTSTAMP:' + utcstamp(datetime.now(timezone.utc)), 'SUMMARY:' + escape(title), 'DTSTART' + param + ':' + stamp(first), 'DTEND' + param + ':' + stamp(first+duration)]
             if loc: lines.append('LOCATION:' + escape(loc))
             if notes: lines.append('DESCRIPTION:' + escape(notes))
             if len(batch) > 1:
@@ -141,15 +141,18 @@ def generate(events, output):
                         local(end.date().isoformat(), end.time().isoformat(), ZoneInfo(tz))
                 lines.append('RRULE:FREQ=WEEKLY;COUNT=' + str(count))
                 if excluded: lines.append('EXDATE' + param + ':' + ','.join(map(stamp, excluded)))
-            lines += ['END:VEVENT', 'END:VCALENDAR']
-            files.append(('event-%03d.ics' % (len(files)+1), '\r\n'.join(map(fold, lines)) + '\r\n'))
+            components.extend(lines + ['END:VEVENT'])
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Snap2Calendar//EN', 'CALSCALE:GREGORIAN']
+    for tz, bounds in sorted(zones.items()):
+        lines.extend(vtimezone(tz, min(bounds), max(bounds)))
+    lines.extend(components + ['END:VCALENDAR'])
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    if any((output/name).exists() for name, _ in files):
-        raise ValueError('Output files already exist; choose a fresh directory')
-    for name, content in files:
-        (output/name).write_bytes(content.encode('utf-8'))
-    return [output/name for name, _ in files]
+    path = output / 'snap2calendar.ics'
+    with path.open('xb') as stream:
+        stream.write(('\r\n'.join(map(fold, lines)) + '\r\n').encode('utf-8'))
+    return [path]
+
 
 
 if __name__ == '__main__':
