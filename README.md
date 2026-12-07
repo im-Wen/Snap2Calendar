@@ -4,17 +4,17 @@
 
 Snap2Calendar is an AI skill designed to turn photos, screenshots, emails, and activity schedules into calendar-ready ICS files, reducing manual calendar entry.
 
-![Version](https://img.shields.io/badge/Version-v0.5-blue)
+![Version](https://img.shields.io/badge/Version-v0.6-blue)
 ![Status](https://img.shields.io/badge/Status-Beta-orange)
 [![Download Skill](https://img.shields.io/badge/Download-Skill_ZIP-brightgreen)](https://github.com/im-Wen/Snap2Calendar/releases/download/v0.5/snap2calendar-v0.5-beta.zip)
 
 ## Download
 
-**Current version: V0.5 — Single-file Export & Guided Selection**
+**Current version: V0.6 - Program-Based Export**
 
-[📦 Download Snap2Calendar V0.5](https://github.com/im-Wen/Snap2Calendar/releases/download/v0.5/snap2calendar-v0.5-beta.zip)
+[📦 Download Snap2Calendar V0.6](https://github.com/im-Wen/Snap2Calendar/releases/download/v0.6/snap2calendar-v0.6-beta.zip)
 
-[Release Notes](https://github.com/im-Wen/Snap2Calendar/releases/tag/v0.5)
+[Release Notes](https://github.com/im-Wen/Snap2Calendar/releases/tag/v0.6)
 
 ## How It Works
 
@@ -38,10 +38,8 @@ I often receive my kids' event information through school notices, appointment m
 
 ## Project Status
 
-**Skill V0.5 — Beta (in development)**
+**Skill V0.6 — Beta candidate**
 
-V0.5 introduces guided selection, group-level Select All, a live selection count, optional event review, and single-file ICS export. No personal calendar configuration is required.
-
-Weekly recurrence and cancellation handling passed import tests on iPhone 11 using Calendars 5 in V0.3. V0.5 now exports all selected events into one ICS file. Importing multiple unrelated events, automatic skill activation, interactive rendering, and native file sharing still require further testing.
+V0.5 single-file export failed the multi-program import test on iPhone 11 using Calendars 5. Three separate program files successfully imported all seven selected sessions in the follow-up test. V0.6 implements that strategy in both generators. Earlier tests verified RRULE and EXDATE handling. The updated package still needs end-to-end device regression; compatibility with other calendar apps is not guaranteed. ZIP-only automatic activation remains a known limitation.
 
 See [CHANGELOG.md](https://github.com/im-Wen/Snap2Calendar/blob/main/CHANGELOG.md) for version history.
