@@ -1,9 +1,11 @@
-"""Generate one ICS per confirmed batch.
+"""Generate one ICS per compatible program series (one VEVENT per file).
 CLI: python generate_ics.py output_dir < input.json; or generate(events, output).
 All-day end_date is inclusive. Requires Python 3.9+ and IANA zone data.
 """
 import argparse
 import json
+import re
+import unicodedata
 import sys
 import uuid
 from collections import defaultdict
@@ -108,23 +110,24 @@ def generate(events, output):
     for e in events:
         title, loc, notes, tz, start, end = normalize(e)
         # Separate different weekdays, preserving the original weekly-series strategy.
-        key = (title, loc, notes, tz, start.time() if tz else None, end-start, start.weekday())
+        program = e.get("program") or title
+        if not isinstance(program, str):
+            raise ValueError("Invalid program")
+        key = (program, title, loc, notes, tz, start.time() if tz else None, end-start, start.weekday())
         groups[key].append(start)
-    components = []
-    zones = defaultdict(list)
-    for (title, loc, notes, tz, clock, duration, weekday), starts in groups.items():
+    files = []
+    names = set()
+    for (program, title, loc, notes, tz, clock, duration, weekday), starts in groups.items():
         starts.sort()
         if len(set(starts)) != len(starts):
             raise ValueError('Duplicate occurrences in input')
-        weekly = len(starts) >= 2 and all((s-starts[0]).days % 7 == 0 for s in starts)
+        weekly = len(starts) >= 2 and (starts[-1]-starts[0]).days <= 3640 and all((s-starts[0]).days % 7 == 0 for s in starts)
         if tz and any(s.utcoffset() != (s+duration).utcoffset() for s in starts):
             weekly = False
         batches = [starts] if weekly else [[s] for s in starts]
         for batch in batches:
             first, last = batch[0], batch[-1]
             param = ';TZID=' + tz if tz else ';VALUE=DATE'
-            if tz:
-                zones[tz].extend([first, last + duration])
             lines = ['BEGIN:VEVENT', 'UID:' + str(uuid.uuid4()) + '@snap2calendar', 'DTSTAMP:' + utcstamp(datetime.now(timezone.utc)), 'SUMMARY:' + escape(title), 'DTSTART' + param + ':' + stamp(first), 'DTEND' + param + ':' + stamp(first+duration)]
             if loc: lines.append('LOCATION:' + escape(loc))
             if notes: lines.append('DESCRIPTION:' + escape(notes))
@@ -141,17 +144,35 @@ def generate(events, output):
                         local(end.date().isoformat(), end.time().isoformat(), ZoneInfo(tz))
                 lines.append('RRULE:FREQ=WEEKLY;COUNT=' + str(count))
                 if excluded: lines.append('EXDATE' + param + ':' + ','.join(map(stamp, excluded)))
-            components.extend(lines + ['END:VEVENT'])
-    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Snap2Calendar//EN', 'CALSCALE:GREGORIAN']
-    for tz, bounds in sorted(zones.items()):
-        lines.extend(vtimezone(tz, min(bounds), max(bounds)))
-    lines.extend(components + ['END:VCALENDAR'])
+            calendar = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Snap2Calendar//EN', 'CALSCALE:GREGORIAN']
+            if tz:
+                calendar.extend(vtimezone(tz, first, last + duration))
+            calendar.extend(lines + ['END:VEVENT', 'END:VCALENDAR'])
+            label = program if program == title else program + '-' + title
+            stem = re.sub(r'[^\w-]+', '-', unicodedata.normalize('NFKC', label), flags=re.UNICODE).strip('-_')[:70] or 'event'
+            stem += '-' + first.strftime('%Y%m%d') + (first.strftime('-%H%M') if tz else '')
+            name = stem + '.ics'
+            suffix = 2
+            while name.casefold() in names:
+                name = f'{stem}-{suffix}.ics'; suffix += 1
+            names.add(name.casefold())
+            files.append((name, ('\r\n'.join(map(fold, calendar)) + '\r\n').encode('utf-8')))
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    path = output / 'snap2calendar.ics'
-    with path.open('xb') as stream:
-        stream.write(('\r\n'.join(map(fold, lines)) + '\r\n').encode('utf-8'))
-    return [path]
+    if any((output / name).exists() for name, _ in files):
+        raise FileExistsError('Use a fresh output directory')
+    written = []
+    try:
+        for name, data in files:
+            path = output / name
+            with path.open('xb') as stream:
+                written.append(path)
+                stream.write(data)
+    except OSError:
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
+    return written
 
 
 
