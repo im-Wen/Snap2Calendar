@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Snap2Calendar V0.4 UI payload",
+  "title": "Snap2Calendar V0.5 UI payload",
   "type": "object",
   "additionalProperties": false,
   "required": [
