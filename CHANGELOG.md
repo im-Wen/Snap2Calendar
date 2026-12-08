@@ -2,6 +2,29 @@
 
 This file tracks skill development versions, not separate public releases.
 
+## V0.6 — Program-Based Export & Mobile UI Refinement (Beta Candidate)
+
+- Replace single-file export with compatibility-based ICS file generation.
+- Group events by program, weekday, time slot and compatible event details.
+- Preserve RRULE and EXDATE for recurring events and cancellation dates.
+- Generate separate ICS files for incompatible event schedules.
+- Standardize the mobile selection layout, including title placement, Select all text action, circular selection controls and date chips.
+- Support three selection states: unselected, partially selected and fully selected.
+- Simplify generation messages and calendar file output.
+- Improve time zone handling using IANA time zone identifiers and automatic daylight saving time conversion.
+- Apply the export strategy to both Python and browser-based generators.
+
+### Testing
+- Verified that three separate ICS files successfully imported all seven selected occurrences on iPhone 11 using Calendars 5.
+- Previously verified RRULE and EXDATE handling.
+
+### Known Limitations
+- Multiple independent VEVENT records in a single ICS file are not reliably imported through the tested iPhone workflow.
+- ZIP-only automatic skill activation is not guaranteed.
+- Full end-to-end regression testing is pending.
+- Compatibility with other calendar applications is not yet verified.
+
+
 ## V0.5 — Single-file Export & Guided Selection (Beta candidate)
 
 - Fix BUG-006: export all selected events into one ICS file.
